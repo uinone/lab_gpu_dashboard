@@ -383,6 +383,16 @@ class IngestHandler(BaseHandler):
         if urlsplit(self.path).path != "/api/report":
             return self.send_text(404, "not found")
 
+        # 본문을 먼저 (최대 64KB까지) 읽는다. 읽지 않은 채 응답하고 닫으면
+        # TCP RST 때문에 클라이언트가 401/403 응답을 못 받고 연결 끊김만 볼 수 있다.
+        try:
+            length = int(self.headers.get("Content-Length", ""))
+        except ValueError:
+            return self.send_text(411, "length required")
+        if length < 0 or length > MAX_BODY:
+            return self.send_text(413, "too large")
+        body = self.rfile.read(length)
+
         auth = self.headers.get("Authorization", "")
         if not auth.startswith("Bearer ") or len(auth) > 200:
             log.warning("토큰 없음 %s", ip)
@@ -396,18 +406,11 @@ class IngestHandler(BaseHandler):
             log.warning("%s: 허용되지 않은 IP %s 에서 전송", name, ip)
             return self.send_text(403, "forbidden")
 
-        try:
-            length = int(self.headers.get("Content-Length", ""))
-        except ValueError:
-            return self.send_text(411, "length required")
-        if length < 0 or length > MAX_BODY:
-            return self.send_text(413, "too large")
-
         if not app.allow_report(name):
             return self.send_text(429, "too many requests")
 
         try:
-            obj = json.loads(self.rfile.read(length).decode("utf-8"))
+            obj = json.loads(body.decode("utf-8"))
             gpus, sent_at = validate_report(obj)
         except (ValueError, UnicodeDecodeError) as e:
             log.warning("%s: 잘못된 데이터 (%s)", name, e)
