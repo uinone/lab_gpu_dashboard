@@ -1,0 +1,33 @@
+[Unit]
+Description=Lab GPU dashboard (central server)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=gpu-dash
+Group=gpu-dash
+ExecStart=/usr/bin/python3 @REPO@/gpu_server.py serve --config /etc/gpu-dashboard/server.ini
+Restart=always
+RestartSec=5
+
+# 권한 최소화 (서비스는 설정/토큰 파일을 읽기만 한다)
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
