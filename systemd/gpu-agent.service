@@ -1,0 +1,31 @@
+[Unit]
+Description=GPU status agent (sends GPU usage to the lab dashboard)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=gpu-agent
+Group=gpu-agent
+ExecStart=/usr/bin/python3 @REPO@/gpu_agent.py --config /etc/gpu-agent/agent.ini
+Restart=always
+RestartSec=10
+
+# 권한 최소화
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+CapabilityBoundingSet=
+UMask=0077
+# nvidia-smi가 /dev/nvidia* 를 써야 하므로 PrivateDevices 는 켜지 않는다.
+
+[Install]
+WantedBy=multi-user.target
