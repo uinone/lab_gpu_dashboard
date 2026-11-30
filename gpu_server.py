@@ -556,28 +556,37 @@ def cmd_list(args):
 
 
 def main():
+    # --config / -v 는 하위 명령 앞뒤 어디에 써도 되도록 양쪽에 등록한다.
+    # 하위 명령 쪽은 SUPPRESS 기본값이라, 지정하지 않으면 앞쪽 값을 덮어쓰지 않는다.
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--config", default=argparse.SUPPRESS)
+    common.add_argument("-v", "--verbose", action="store_true", default=argparse.SUPPRESS)
+
     ap = argparse.ArgumentParser(description="랩실 GPU 대시보드 중앙 서버")
     ap.add_argument("--config", default=DEFAULT_CONFIG)
     ap.add_argument("-v", "--verbose", action="store_true")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    sub.add_parser("serve", help="서버 실행").set_defaults(func=cmd_serve)
+    def add(name, **kw):
+        return sub.add_parser(name, parents=[common], **kw)
 
-    p = sub.add_parser("add-server", help="GPU 서버 등록 + 토큰 발급")
+    add("serve", help="서버 실행").set_defaults(func=cmd_serve)
+
+    p = add("add-server", help="GPU 서버 등록 + 토큰 발급")
     p.add_argument("name")
     p.add_argument("--ip", action="append", required=True, help="이 서버의 IP (여러 개면 반복)")
     p.set_defaults(func=cmd_add)
 
-    p = sub.add_parser("rotate-token", help="토큰 재발급 (이전 토큰 즉시 무효)")
+    p = add("rotate-token", help="토큰 재발급 (이전 토큰 즉시 무효)")
     p.add_argument("name")
     p.add_argument("--ip", action="append", help="IP 목록도 바꾸려면 지정")
     p.set_defaults(func=cmd_rotate)
 
-    p = sub.add_parser("remove-server", help="등록 해제")
+    p = add("remove-server", help="등록 해제")
     p.add_argument("name")
     p.set_defaults(func=cmd_remove)
 
-    sub.add_parser("list-servers", help="등록 목록").set_defaults(func=cmd_list)
+    add("list-servers", help="등록 목록").set_defaults(func=cmd_list)
 
     args = ap.parse_args()
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
