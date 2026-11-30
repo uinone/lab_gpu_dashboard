@@ -11,6 +11,7 @@
   gpu_server.py add-server     GPU 서버 등록 + 토큰 발급
   gpu_server.py rotate-token   토큰 재발급
   gpu_server.py remove-server  등록 해제
+  gpu_server.py rename-server  이름 변경 (토큰 유지)
   gpu_server.py list-servers   등록 목록
 """
 
@@ -547,6 +548,20 @@ def cmd_remove(args):
     print("'%s' 등록 해제됨" % args.name)
 
 
+def cmd_rename(args):
+    if not SERVER_NAME_RE.match(args.new):
+        sys.exit("이름은 영문/숫자/._- 32자 이내여야 합니다")
+    path = _servers_path(args)
+    data = read_servers_file(path)
+    if args.old not in data:
+        sys.exit("등록되지 않은 이름입니다: %s" % args.old)
+    if args.new in data:
+        sys.exit("이미 있는 이름입니다: %s" % args.new)
+    data[args.new] = data.pop(args.old)  # 토큰/IP 유지 → 에이전트는 수정할 필요 없음
+    write_servers_file(path, data)
+    print("'%s' → '%s' 변경됨 (토큰은 그대로, 에이전트 수정 불필요)" % (args.old, args.new))
+
+
 def cmd_list(args):
     data = read_servers_file(_servers_path(args))
     if not data:
@@ -585,6 +600,11 @@ def main():
     p = add("remove-server", help="등록 해제")
     p.add_argument("name")
     p.set_defaults(func=cmd_remove)
+
+    p = add("rename-server", help="이름 변경 (토큰/IP 유지)")
+    p.add_argument("old")
+    p.add_argument("new")
+    p.set_defaults(func=cmd_rename)
 
     add("list-servers", help="등록 목록").set_defaults(func=cmd_list)
 

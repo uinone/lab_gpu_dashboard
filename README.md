@@ -37,6 +37,7 @@ sudo python3 /opt/gpu-dashboard/gpu_server.py add-server gpu01 --ip <GPU서버IP
 | `add-server <이름> --ip <IP>` | 등록 + 토큰 발급 (`--ip` 반복 가능) |
 | `rotate-token <이름> [--ip <IP>]` | 토큰 재발급, 이전 토큰 즉시 무효 |
 | `remove-server <이름>` | 등록 해제 |
+| `rename-server <기존> <새 이름>` | 이름 변경 (토큰/IP 유지, 에이전트 수정 불필요) |
 | `list-servers` | 목록 |
 
 ## 방화벽 (ufw)
